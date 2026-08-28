@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인턴 온보딩 안내 Q&amp;A (시범판)</title>
+<style>
+  :root {
+    --color-bg: #f4f6f8;
+    --color-surface: #ffffff;
+    --color-border: #dfe4ea;
+    --color-primary: #0b4f8a;
+    --color-primary-dark: #08375f;
+    --color-text: #1f2933;
+    --color-text-muted: #52606d;
+    --color-user-bg: #eaf1f8;
+    --color-source-bg: #fff8e6;
+    --color-source-border: #d9a441;
+    --color-unanswered-bg: #eef1f3;
+    --color-unanswered-border: #9aa5b1;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  header {
+    background: var(--color-primary);
+    color: #fff;
+    padding: 28px 48px;
+  }
+
+  header h1 {
+    margin: 0 0 6px 0;
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  header p {
+    margin: 0;
+    font-size: 15px;
+    color: #d9e6f2;
+  }
+
+  main {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 40px 48px 120px 48px;
+  }
+
+  .intro-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 28px;
+    font-size: 16px;
+    color: var(--color-text-muted);
+  }
+
+  #history {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+
+  .turn {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .bubble-question {
+    align-self: flex-start;
+    max-width: 85%;
+    background: var(--color-user-bg);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-primary-dark);
+  }
+
+  .bubble-question::before {
+    content: "Q. ";
+    color: var(--color-primary);
+  }
+
+  .answer-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 22px 26px;
+  }
+
+  .answer-text {
+    font-size: 17px;
+    margin: 0 0 16px 0;
+  }
+
+  .source-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--color-source-bg);
+    border: 1px solid var(--color-source-border);
+    border-left: 5px solid var(--color-source-border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-size: 15px;
+    color: #6b5316;
+  }
+
+  .source-box .source-icon {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+
+  .source-box .source-label {
+    font-weight: 700;
+    margin-right: 6px;
+  }
+
+  .next-area {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--color-border);
+  }
+
+  .next-label {
+    font-size: 14px;
+    color: var(--color-text-muted);
+    margin: 0 0 10px 0;
+  }
+
+  .next-button {
+    background: var(--color-primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .next-button:hover {
+    background: var(--color-primary-dark);
+  }
+
+  .unanswered-card {
+    background: var(--color-unanswered-bg);
+    border: 1px solid var(--color-unanswered-border);
+    border-left: 5px solid var(--color-unanswered-border);
+    border-radius: 10px;
+    padding: 20px 26px;
+    color: #3d4750;
+    font-size: 17px;
+  }
+
+  .unanswered-card .unanswered-icon {
+    margin-right: 8px;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--color-text-muted);
+    padding: 40px 0;
+    font-size: 16px;
+  }
+
+  #input-bar {
+    position: sticky;
+    bottom: 0;
+    background: var(--color-bg);
+    padding-top: 16px;
+    display: flex;
+    gap: 12px;
+  }
+
+  #question-input {
+    flex: 1;
+    font-size: 17px;
+    padding: 14px 18px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  #question-input:focus {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+
+  #ask-button {
+    font-size: 17px;
+    font-weight: 700;
+    padding: 14px 28px;
+    background: var(--color-primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  #ask-button:hover {
+    background: var(--color-primary-dark);
+  }
+
+  footer {
+    text-align: center;
+    font-size: 13px;
+    color: var(--color-text-muted);
+    padding: 24px 0 40px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>인턴 온보딩 안내 Q&amp;A (시범판)</h1>
+  <p>한전KDN 전국 사업소 인턴을 위한 절차 안내 도구 &middot; 사내망 오프라인 동작</p>
+</header>
+
+<main>
+  <div class="intro-card">
+    아래 입력창에 궁금한 절차를 질문해 보세요. 답변에는 근거 자료가 함께 표시되며, 확인되지 않은 내용은 추측하지 않고 담당자 문의를 안내합니다.
+  </div>
+
+  <div id="history">
+    <div class="empty-state" id="empty-state">아직 질문이 없습니다. 예: "연차 신청은 어떻게 하나요?"</div>
+  </div>
+
+  <div id="input-bar">
+    <input type="text" id="question-input" placeholder="궁금한 내용을 입력하세요 (예: 연가 신청 방법)" autocomplete="off">
+    <button id="ask-button">질문하기</button>
+  </div>
+</main>
+
+<footer>
+  본 화면은 사내 경진대회 시범판이며, 표시되는 답변은 담당자 승인 자료(approved: true)에 한해 제공됩니다.
+</footer>
+
+<script>
+  // ---- 데이터 (담당자 승인 자료) ----
+  const QA_DATA = [
+    {
+      id: "leave-apply",
+      question: "연차 신청은 어떻게 하나요?",
+      keywords: ["연차", "휴가", "연가", "신청"],
+      answer: "그룹웨어 전자결재 시스템에서 연차 신청서를 상신하고, 팀장 승인이 완료되면 사용이 확정됩니다.",
+      source: "복무규정 제15조(연차유급휴가)",
+      nextId: "approval-access",
+      approved: true
+    },
+    {
+      id: "approval-access",
+      question: "결재 시스템은 어디서 접속하나요?",
+      keywords: ["결재", "시스템", "접속", "그룹웨어", "전자결재"],
+      answer: "사내 인트라넷 포털의 '전자결재' 메뉴에서 접속하며, 사번과 초기 비밀번호로 최초 로그인 후 비밀번호를 변경합니다.",
+      source: "정보시스템 이용 안내 3.2항",
+      nextId: "approval-line",
+      approved: true
+    },
+    {
+      id: "approval-line",
+      question: "결재선은 어떻게 지정하나요?",
+      keywords: ["결재선", "지정", "결재라인", "상신"],
+      answer: "기안 화면에서 '결재선 지정' 버튼을 눌러 소속 팀장, 사업소장을 순서대로 추가하면 됩니다.",
+      source: "전자결재 운영지침 제4조",
+      nextId: null,
+      approved: true
+    },
+    {
+      id: "business-trip",
+      question: "출장 신청은 어떻게 하나요?",
+      keywords: ["출장", "출장신청", "여비", "출장비"],
+      answer: "출장 3일 전까지 전자결재로 출장신청서를 상신하고, 복귀 후 여비정산서를 제출합니다.",
+      source: "여비규정 제8조",
+      nextId: null,
+      approved: true
+    },
+    {
+      id: "dorm-assignment",
+      question: "사업소 기숙사는 어떻게 배정되나요?",
+      keywords: ["기숙사", "사택", "숙소", "배정"],
+      answer: "",
+      source: "",
+      nextId: null,
+      approved: false
+    }
+  ];
+
+  const historyEl = document.getElementById("history");
+  const emptyStateEl = document.getElementById("empty-state");
+  const inputEl = document.getElementById("question-input");
+  const askButtonEl = document.getElementById("ask-button");
+
+  function tokenize(text) {
+    return text
+      .trim()
+      .split(/[\s,.!?~\/]+/)
+      .filter(function (t) { return t.length > 0; });
+  }
+
+  // 여러 단어가 겹칠수록 점수가 높아지는 매칭: 각 입력 토큰에 대해
+  // 질문/키워드 문자열과 상호 포함 관계(부분 문자열, 조사 변형 포함)를 검사한다.
+  function scoreItem(item, tokens) {
+    const haystacks = [item.question].concat(item.keywords);
+    let score = 0;
+    tokens.forEach(function (token) {
+      for (let i = 0; i < haystacks.length; i++) {
+        const h = haystacks[i];
+        if (h === token) {
+          score += 3;
+          break;
+        }
+        if (h.includes(token) || token.includes(h)) {
+          score += 1;
+          break;
+        }
+      }
+    });
+    return score;
+  }
+
+  function findBestMatch(query) {
+    const tokens = tokenize(query);
+    if (tokens.length === 0) return null;
+
+    let best = null;
+    let bestScore = 0;
+
+    QA_DATA.forEach(function (item) {
+      if (!item.approved) return;
+      const score = scoreItem(item, tokens);
+      if (score > bestScore) {
+        bestScore = score;
+        best = item;
+      }
+    });
+
+    return best;
+  }
+
+  function findById(id) {
+    return QA_DATA.find(function (item) { return item.id === id; }) || null;
+  }
+
+  function clearEmptyState() {
+    if (emptyStateEl && emptyStateEl.parentNode) {
+      emptyStateEl.remove();
+    }
+  }
+
+  function renderTurn(questionText, item) {
+    clearEmptyState();
+
+    const turn = document.createElement("div");
+    turn.className = "turn";
+
+    const qBubble = document.createElement("div");
+    qBubble.className = "bubble-question";
+    qBubble.textContent = questionText;
+    turn.appendChild(qBubble);
+
+    if (item) {
+      const card = document.createElement("div");
+      card.className = "answer-card";
+
+      const answerP = document.createElement("p");
+      answerP.className = "answer-text";
+      answerP.textContent = item.answer;
+      card.appendChild(answerP);
+
+      const sourceBox = document.createElement("div");
+      sourceBox.className = "source-box";
+      sourceBox.innerHTML =
+        '<span class="source-icon">📌</span>' +
+        '<span><span class="source-label">출처</span>' + escapeHtml(item.source) + "</span>";
+      card.appendChild(sourceBox);
+
+      if (item.nextId) {
+        const nextItem = findById(item.nextId);
+        if (nextItem) {
+          const nextArea = document.createElement("div");
+          nextArea.className = "next-area";
+
+          const nextLabel = document.createElement("p");
+          nextLabel.className = "next-label";
+          nextLabel.textContent = "다음 단계";
+          nextArea.appendChild(nextLabel);
+
+          const nextBtn = document.createElement("button");
+          nextBtn.className = "next-button";
+          nextBtn.textContent = nextItem.question;
+          nextBtn.addEventListener("click", function () {
+            renderTurn(nextItem.question, nextItem);
+          });
+          nextArea.appendChild(nextBtn);
+
+          card.appendChild(nextArea);
+        }
+      }
+
+      turn.appendChild(card);
+    } else {
+      const unanswered = document.createElement("div");
+      unanswered.className = "unanswered-card";
+      unanswered.innerHTML =
+        '<span class="unanswered-icon">ℹ️</span>해당 항목은 확인된 자료에 없습니다. 인사 담당자에게 문의해 주세요.';
+      turn.appendChild(unanswered);
+    }
+
+    historyEl.appendChild(turn);
+    turn.scrollIntoView({ behavior: "smooth", block: "end" });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function handleAsk() {
+    const query = inputEl.value.trim();
+    if (!query) return;
+
+    const match = findBestMatch(query);
+    renderTurn(query, match);
+
+    inputEl.value = "";
+    inputEl.focus();
+  }
+
+  askButtonEl.addEventListener("click", handleAsk);
+  inputEl.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      handleAsk();
+    }
+  });
+</script>
+
+</body>
+</html>
