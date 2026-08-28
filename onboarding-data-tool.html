@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>온보딩 데이터 구축 도구</title>
+<style>
+  :root{
+    --navy:#14315c;
+    --navy-dark:#0c2140;
+    --blue:#2563a8;
+    --green:#1e8449;
+    --green-bg:#e7f5ea;
+    --red:#c0392b;
+    --red-bg:#fdecea;
+    --gray:#6b7280;
+    --gray-bg:#f2f3f5;
+    --border:#d7dbe0;
+    --bg:#f7f8fa;
+    --card:#ffffff;
+    --text:#1c2430;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    font-size:16px;
+    line-height:1.5;
+  }
+  .app{max-width:1200px;margin:0 auto;padding:0 24px 60px;}
+  header.topbar{
+    background:var(--navy);
+    color:#fff;
+    padding:20px 24px;
+    margin:0 -24px 0;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+  header.topbar h1{font-size:22px;margin:0;}
+  header.topbar .sub{font-size:14px;color:#c9d6ea;margin-top:4px;}
+  .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+  .toolbar label{font-size:14px;color:#dce6f5;display:flex;align-items:center;gap:6px;}
+  .toolbar input[type="text"]{
+    padding:6px 8px;border-radius:4px;border:1px solid #3a5480;
+    background:#1c3a63;color:#fff;font-size:14px;width:160px;
+  }
+  .toolbar button{
+    background:#1c3a63;color:#fff;border:1px solid #3a5480;
+    padding:8px 12px;border-radius:4px;cursor:pointer;font-size:14px;
+  }
+  .toolbar button:hover{background:#274a7d;}
+
+  nav.tabs{
+    display:flex;gap:4px;margin-top:20px;border-bottom:2px solid var(--border);
+  }
+  .tab-btn{
+    background:none;border:none;padding:12px 20px;font-size:16px;font-weight:600;
+    color:var(--gray);cursor:pointer;border-bottom:3px solid transparent;
+  }
+  .tab-btn.active{color:var(--navy);border-bottom-color:var(--blue);}
+  .tab-panel{display:none;padding-top:24px;}
+  .tab-panel.active{display:block;}
+
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:8px;
+    padding:20px 24px;margin-bottom:20px;
+  }
+  .card h2{font-size:18px;margin:0 0 12px;color:var(--navy-dark);}
+  .card-header-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .card-header-row h2{margin:0;}
+
+  textarea, input[type="text"], select{
+    width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--border);
+    border-radius:6px;font-family:inherit;background:#fff;color:var(--text);
+  }
+  textarea{min-height:70px;resize:vertical;}
+  label.field-label{display:block;font-size:14px;font-weight:600;color:var(--gray);margin:12px 0 6px;}
+  label.field-label:first-child{margin-top:0;}
+
+  .btn{
+    display:inline-block;background:var(--blue);color:#fff;border:none;
+    padding:10px 18px;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px;
+  }
+  .btn:hover{background:#1c4d85;}
+  .btn.secondary{background:#fff;color:var(--blue);border:1px solid var(--blue);}
+  .btn.secondary:hover{background:#eef4fb;}
+  .btn.danger{background:#fff;color:var(--red);border:1px solid var(--red);}
+  .btn.danger:hover{background:var(--red-bg);}
+  .btn:disabled{background:#c9ccd1;color:#fff;cursor:not-allowed;}
+
+  pre#promptOutput{
+    white-space:pre-wrap;word-break:break-word;background:var(--gray-bg);
+    border:1px solid var(--border);border-radius:6px;padding:16px;font-size:15px;
+  }
+  #copyStatus{margin-left:10px;font-size:14px;color:var(--green);font-weight:600;}
+
+  .error-box{
+    background:var(--red-bg);border:1px solid var(--red);color:var(--red);
+    padding:12px 14px;border-radius:6px;margin-top:12px;font-size:14px;
+  }
+  .info-box{
+    background:#eaf2fb;border:1px solid var(--blue);color:var(--navy-dark);
+    padding:12px 14px;border-radius:6px;margin-top:12px;font-size:14px;
+  }
+
+  table{width:100%;border-collapse:collapse;font-size:15px;}
+  th,td{border:1px solid var(--border);padding:10px 12px;text-align:left;vertical-align:top;}
+  th{background:var(--navy);color:#fff;font-size:14px;}
+  tr.row-clickable{cursor:pointer;}
+  tr.row-clickable:hover{background:#f0f4fa;}
+  tr.no-source{background:var(--red-bg);}
+  tr.no-source:hover{background:#fbdedb;}
+  td.col-q{max-width:220px;font-weight:600;}
+  td.col-a{max-width:320px;}
+  .badge{
+    display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;
+  }
+  .badge.approved{background:var(--green-bg);color:var(--green);}
+  .badge.unapproved{background:var(--gray-bg);color:var(--gray);}
+  .badge.blocked{background:var(--red-bg);color:var(--red);}
+  .badge.source-ok{background:var(--green-bg);color:var(--green);}
+  .badge.source-none{background:var(--red-bg);color:var(--red);}
+
+  .empty-msg{color:var(--gray);font-size:15px;padding:20px 0;text-align:center;}
+
+  .edit-panel{border:2px solid var(--blue);}
+  .edit-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+  .checkbox-row{display:flex;align-items:center;gap:8px;margin-top:12px;}
+  .checkbox-row input[type="checkbox"]{width:20px;height:20px;}
+  .checkbox-row label{font-size:15px;font-weight:600;}
+  .hint{font-size:13px;color:var(--gray);margin-top:4px;}
+
+  .stats-row{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:28px;}
+  .stat-card{
+    flex:1;min-width:220px;background:var(--card);border:1px solid var(--border);
+    border-radius:10px;padding:28px 20px;text-align:center;
+  }
+  .stat-card .num{font-size:64px;font-weight:800;line-height:1;color:var(--navy);}
+  .stat-card.approved .num{color:var(--green);}
+  .stat-card.nosource .num{color:var(--red);}
+  .stat-card .label{font-size:18px;font-weight:700;color:var(--gray);margin-top:10px;}
+
+  .chain-list{list-style:none;padding:0;margin:0;}
+  .chain-list li{
+    background:var(--card);border:1px solid var(--border);border-radius:8px;
+    padding:18px 20px;margin-bottom:12px;font-size:20px;font-weight:700;color:var(--navy-dark);
+  }
+  .chain-list li .arrow{color:var(--blue);margin:0 8px;}
+  .chain-list li .tag-unapproved{
+    font-size:13px;font-weight:700;color:var(--red);background:var(--red-bg);
+    padding:2px 8px;border-radius:6px;margin-left:10px;vertical-align:middle;
+  }
+
+  footer.credit{margin-top:40px;font-size:13px;color:var(--gray);text-align:center;}
+  [hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div>
+      <h1>온보딩 데이터 구축 도구</h1>
+      <div class="sub">인턴이 겪은 절차 질문을 구조화된 데이터로 쌓는 도구 · AI는 정리에만 사용</div>
+    </div>
+    <div class="toolbar">
+      <label>작성자(기수)
+        <input type="text" id="creatorName" value="2026년 3기 인턴">
+      </label>
+      <button id="btnExportJson">JSON 내보내기</button>
+      <button id="btnImportJson">불러오기</button>
+      <input type="file" id="fileImport" accept="application/json" hidden>
+      <button id="btnExportCsv">CSV 내보내기</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="add">① 항목 추가</button>
+    <button class="tab-btn" data-tab="list">② 목록 및 검수</button>
+    <button class="tab-btn" data-tab="dashboard">③ 현황판</button>
+  </nav>
+
+  <!-- 화면 1: 항목 추가 -->
+  <section id="tab-add" class="tab-panel active">
+    <div class="card">
+      <h2>1. 무엇에 막혔나요?</h2>
+      <textarea id="freeInput" placeholder="예) 연차 쓰려는데 어디서 신청하는지 몰라서 반나절 헤맴"></textarea>
+      <button class="btn" id="btnGenPrompt">AI 정리 요청문 만들기</button>
+    </div>
+
+    <div class="card" id="promptCard" hidden>
+      <h2>2. 이 요청문을 사내 AI에 붙여넣으세요</h2>
+      <pre id="promptOutput"></pre>
+      <button class="btn secondary" id="btnCopyPrompt">복사하기</button>
+      <span id="copyStatus"></span>
+    </div>
+
+    <div class="card">
+      <h2>3. AI가 정리해준 결과를 붙여넣으세요</h2>
+      <textarea id="aiResultInput" placeholder='{"question":"...", "keywords":["...","..."], "answer":"...", "source":"", "next":""}'></textarea>
+      <button class="btn" id="btnParseResult">항목으로 추가</button>
+      <div class="error-box" id="parseError" hidden></div>
+      <div class="info-box" id="parseInfo" hidden></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header-row">
+        <h2>4. 직접 입력 (AI 없이)</h2>
+        <button class="btn secondary" id="btnToggleManual">펼치기</button>
+      </div>
+      <div id="manualForm" hidden>
+        <label class="field-label">질문</label>
+        <input type="text" id="manQuestion" placeholder="예) 연차 신청은 어떻게 하나요?">
+
+        <label class="field-label">키워드 (쉼표로 구분)</label>
+        <input type="text" id="manKeywords" placeholder="예) 연차, 휴가, 연가">
+
+        <label class="field-label">답변 (두 문장 이내)</label>
+        <textarea id="manAnswer" placeholder="답변을 입력하세요"></textarea>
+
+        <label class="field-label">출처</label>
+        <input type="text" id="manSource" placeholder="예) 복무규정 제12조 (모르면 비워두세요)">
+
+        <label class="field-label">다음 단계 (기존 항목 중 선택)</label>
+        <select id="manNextId"><option value="">(없음)</option></select>
+
+        <button class="btn" id="btnAddManual">항목으로 추가</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 화면 2: 목록과 검수 -->
+  <section id="tab-list" class="tab-panel">
+    <div class="card" id="editCard" hidden>
+      <h2 id="editTitle">항목 편집</h2>
+      <div class="edit-panel">
+        <label class="field-label">질문</label>
+        <input type="text" id="editQuestion">
+
+        <label class="field-label">키워드 (쉼표로 구분)</label>
+        <input type="text" id="editKeywords">
+
+        <label class="field-label">답변</label>
+        <textarea id="editAnswer"></textarea>
+
+        <label class="field-label">출처</label>
+        <input type="text" id="editSource">
+        <div class="hint">출처가 비어 있으면 승인할 수 없습니다.</div>
+
+        <label class="field-label">다음 단계</label>
+        <select id="editNextId"><option value="">(없음)</option></select>
+
+        <div class="checkbox-row">
+          <input type="checkbox" id="editApproved">
+          <label for="editApproved">승인 (담당자 확인 완료)</label>
+        </div>
+        <div class="hint" id="editApprovedHint"></div>
+
+        <div class="edit-actions">
+          <button class="btn" id="btnSaveEdit">저장</button>
+          <button class="btn secondary" id="btnCancelEdit">취소</button>
+          <button class="btn danger" id="btnDeleteEdit">삭제</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>등록된 항목</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>질문</th>
+            <th>답변</th>
+            <th>출처</th>
+            <th>다음 단계</th>
+            <th>승인 여부</th>
+          </tr>
+        </thead>
+        <tbody id="itemTableBody"></tbody>
+      </table>
+      <div class="empty-msg" id="listEmptyMsg" hidden>아직 등록된 항목이 없습니다. ①번 화면에서 항목을 추가하세요.</div>
+    </div>
+  </section>
+
+  <!-- 화면 3: 현황판 -->
+  <section id="tab-dashboard" class="tab-panel">
+    <div class="stats-row">
+      <div class="stat-card total">
+        <div class="num" id="statTotal">0</div>
+        <div class="label">총 항목 수</div>
+      </div>
+      <div class="stat-card approved">
+        <div class="num" id="statApproved">0</div>
+        <div class="label">승인 완료 수</div>
+      </div>
+      <div class="stat-card nosource">
+        <div class="num" id="statNoSource">0</div>
+        <div class="label">출처 미기재 수</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:22px;">연결 흐름</h2>
+      <ul class="chain-list" id="chainList"></ul>
+      <div class="empty-msg" id="chainEmptyMsg" hidden>표시할 연결 흐름이 없습니다.</div>
+    </div>
+  </section>
+
+  <footer class="credit">온보딩 데이터 구축 도구 · 브라우저 로컬 저장 · 인계는 JSON 내보내기로 진행</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "onboardingDataToolV1";
+
+  var INITIAL_DATA = [
+    {
+      id: "leave-apply",
+      question: "연차 신청은 어떻게 하나요?",
+      keywords: ["연차","휴가","연가"],
+      answer: "결재 시스템에서 연차를 상신하고 승인이 완료되면 확정됩니다.",
+      source: "복무규정 제12조",
+      nextId: "approval-access",
+      approved: true,
+      createdBy: "2026년 3기 인턴"
+    },
+    {
+      id: "approval-access",
+      question: "결재 시스템은 어디서 접속하나요?",
+      keywords: ["결재시스템","전자결재","그룹웨어","인트라넷"],
+      answer: "사내 인트라넷 포털에서 전자결재 메뉴를 통해 접속합니다.",
+      source: "신입사원 안내서 3쪽",
+      nextId: "approval-line",
+      approved: true,
+      createdBy: "2026년 3기 인턴"
+    },
+    {
+      id: "approval-line",
+      question: "결재선은 어떻게 지정하나요?",
+      keywords: ["결재선","결재라인","상신"],
+      answer: "기안 화면에서 팀장과 부서장을 순서대로 결재선에 추가한 뒤 상신합니다.",
+      source: "",
+      nextId: "",
+      approved: false,
+      createdBy: "2026년 3기 인턴"
+    }
+  ];
+
+  var state = {
+    items: [],
+    editingId: null
+  };
+
+  function load(){
+    var raw;
+    try{ raw = localStorage.getItem(STORAGE_KEY); }catch(e){ raw = null; }
+    if(raw){
+      try{
+        var parsed = JSON.parse(raw);
+        if(parsed && Array.isArray(parsed.items)){
+          state.items = parsed.items;
+          if(parsed.creatorName){
+            document.getElementById("creatorName").value = parsed.creatorName;
+          }
+          return;
+        }
+      }catch(e){ /* fall through to defaults */ }
+    }
+    state.items = INITIAL_DATA.map(function(it){ return Object.assign({}, it); });
+  }
+
+  function save(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        items: state.items,
+        creatorName: document.getElementById("creatorName").value
+      }));
+    }catch(e){ /* storage unavailable: ignore, export/import still works */ }
+  }
+
+  function makeId(){
+    return "item-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,7);
+  }
+
+  function getCreator(){
+    var v = document.getElementById("creatorName").value.trim();
+    return v || "미상";
+  }
+
+  function findById(id){
+    for(var i=0;i<state.items.length;i++){
+      if(state.items[i].id === id) return state.items[i];
+    }
+    return null;
+  }
+
+  // ---------- 탭 전환 ----------
+  var tabButtons = document.querySelectorAll(".tab-btn");
+  var tabPanels = {
+    add: document.getElementById("tab-add"),
+    list: document.getElementById("tab-list"),
+    dashboard: document.getElementById("tab-dashboard")
+  };
+  tabButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      tabButtons.forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      Object.keys(tabPanels).forEach(function(k){ tabPanels[k].classList.remove("active"); });
+      tabPanels[btn.dataset.tab].classList.add("active");
+      if(btn.dataset.tab === "list") renderList();
+      if(btn.dataset.tab === "dashboard") renderDashboard();
+    });
+  });
+
+  // ---------- 화면 1: AI 요청문 생성 ----------
+  var freeInput = document.getElementById("freeInput");
+  var promptCard = document.getElementById("promptCard");
+  var promptOutput = document.getElementById("promptOutput");
+
+  function buildPrompt(text){
+    return "아래 내용을 온보딩 안내 항목으로 정리해줘.\n" +
+      "JSON 형식으로만 답하고 다른 말은 붙이지 마.\n" +
+      "형식: {\"question\":\"\", \"keywords\":[], \"answer\":\"\", \"source\":\"\", \"next\":\"\"}\n" +
+      "- question: 신입이 물어볼 법한 질문 한 문장\n" +
+      "- keywords: 다르게 물어도 찾아지도록 유의어 3~5개\n" +
+      "- answer: 두 문장 이내\n" +
+      "- source: 근거 문서를 모르면 빈 문자열\n" +
+      "- next: 이어서 궁금해질 다음 질문. 없으면 빈 문자열\n\n" +
+      "내용: " + text;
+  }
+
+  document.getElementById("btnGenPrompt").addEventListener("click", function(){
+    var text = freeInput.value.trim();
+    if(!text){
+      alert("먼저 어떤 것에 막혔는지 입력해주세요.");
+      return;
+    }
+    promptOutput.textContent = buildPrompt(text);
+    promptCard.hidden = false;
+    document.getElementById("copyStatus").textContent = "";
+  });
+
+  document.getElementById("btnCopyPrompt").addEventListener("click", function(){
+    var text = promptOutput.textContent;
+    var status = document.getElementById("copyStatus");
+    function ok(){ status.textContent = "복사되었습니다."; setTimeout(function(){ status.textContent=""; }, 2000); }
+    function fail(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try{ document.execCommand("copy"); ok(); }
+      catch(e){ status.textContent = "복사에 실패했습니다. 직접 선택해 복사해주세요."; }
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, fail);
+    } else {
+      fail();
+    }
+  });
+
+  // ---------- 화면 1: AI 결과 붙여넣기 ----------
+  var parseError = document.getElementById("parseError");
+  var parseInfo = document.getElementById("parseInfo");
+
+  function tryParseJson(raw){
+    try{
+      return JSON.parse(raw);
+    }catch(e){
+      var start = raw.indexOf("{");
+      var end = raw.lastIndexOf("}");
+      if(start !== -1 && end !== -1 && end > start){
+        try{
+          return JSON.parse(raw.slice(start, end+1));
+        }catch(e2){ /* fall through */ }
+      }
+      return null;
+    }
+  }
+
+  document.getElementById("btnParseResult").addEventListener("click", function(){
+    parseError.hidden = true;
+    parseInfo.hidden = true;
+    var raw = document.getElementById("aiResultInput").value.trim();
+    if(!raw){
+      parseError.hidden = false;
+      parseError.textContent = "붙여넣은 내용이 없습니다.";
+      return;
+    }
+    var obj = tryParseJson(raw);
+    if(!obj){
+      parseError.hidden = false;
+      parseError.innerHTML = "JSON 파싱에 실패했습니다. AI가 JSON 앞뒤에 다른 설명을 붙였거나 형식이 깨졌을 수 있습니다.<br>아래 '직접 입력'으로 수동으로 채워주세요.";
+      openManualForm();
+      var freeText = freeInput.value.trim();
+      if(freeText) document.getElementById("manQuestion").value = "";
+      return;
+    }
+    var question = typeof obj.question === "string" ? obj.question.trim() : "";
+    var answer = typeof obj.answer === "string" ? obj.answer.trim() : "";
+    if(!question || !answer){
+      parseError.hidden = false;
+      parseError.innerHTML = "필수 항목(question, answer)이 비어 있습니다. JSON 내용을 확인하거나 '직접 입력'으로 채워주세요.";
+      openManualForm();
+      return;
+    }
+    var keywords = [];
+    if(Array.isArray(obj.keywords)){
+      keywords = obj.keywords.filter(function(k){ return typeof k === "string" && k.trim(); }).map(function(k){ return k.trim(); });
+    } else if(typeof obj.keywords === "string"){
+      keywords = obj.keywords.split(",").map(function(s){ return s.trim(); }).filter(Boolean);
+    }
+    var source = typeof obj.source === "string" ? obj.source.trim() : "";
+    var nextText = typeof obj.next === "string" ? obj.next.trim() : "";
+
+    var nextId = "";
+    if(nextText){
+      var match = state.items.find(function(it){ return it.question.trim() === nextText; });
+      if(match) nextId = match.id;
+    }
+
+    var item = {
+      id: makeId(),
+      question: question,
+      keywords: keywords,
+      answer: answer,
+      source: source,
+      nextId: nextId,
+      approved: false,
+      createdBy: getCreator()
+    };
+    state.items.push(item);
+    save();
+    document.getElementById("aiResultInput").value = "";
+    freeInput.value = "";
+    promptCard.hidden = true;
+
+    var msg = "항목이 추가되었습니다: “" + question + "”";
+    if(nextText && !nextId){
+      msg += "<br>AI가 제안한 다음 질문(“" + nextText + "”)은 아직 목록에 없습니다. ②번 화면에서 항목을 만든 뒤 연결해주세요.";
+    }
+    parseInfo.hidden = false;
+    parseInfo.innerHTML = msg;
+    refreshNextIdSelects();
+  });
+
+  // ---------- 화면 1: 수동 입력 ----------
+  var manualForm = document.getElementById("manualForm");
+  var btnToggleManual = document.getElementById("btnToggleManual");
+  function openManualForm(){
+    manualForm.hidden = false;
+    btnToggleManual.textContent = "접기";
+  }
+  btnToggleManual.addEventListener("click", function(){
+    manualForm.hidden = !manualForm.hidden;
+    btnToggleManual.textContent = manualForm.hidden ? "펼치기" : "접기";
+  });
+
+  document.getElementById("btnAddManual").addEventListener("click", function(){
+    var question = document.getElementById("manQuestion").value.trim();
+    var answer = document.getElementById("manAnswer").value.trim();
+    if(!question || !answer){
+      alert("질문과 답변은 반드시 입력해야 합니다.");
+      return;
+    }
+    var keywords = document.getElementById("manKeywords").value.split(",").map(function(s){ return s.trim(); }).filter(Boolean);
+    var source = document.getElementById("manSource").value.trim();
+    var nextId = document.getElementById("manNextId").value;
+
+    var item = {
+      id: makeId(),
+      question: question,
+      keywords: keywords,
+      answer: answer,
+      source: source,
+      nextId: nextId,
+      approved: false,
+      createdBy: getCreator()
+    };
+    state.items.push(item);
+    save();
+
+    document.getElementById("manQuestion").value = "";
+    document.getElementById("manKeywords").value = "";
+    document.getElementById("manAnswer").value = "";
+    document.getElementById("manSource").value = "";
+    document.getElementById("manNextId").value = "";
+    refreshNextIdSelects();
+    alert("항목이 추가되었습니다.");
+  });
+
+  // ---------- nextId 드롭다운 갱신 ----------
+  function buildOptions(selectEl, excludeId, selectedId){
+    selectEl.innerHTML = "";
+    var optNone = document.createElement("option");
+    optNone.value = "";
+    optNone.textContent = "(없음)";
+    selectEl.appendChild(optNone);
+    state.items.forEach(function(it){
+      if(it.id === excludeId) return;
+      var opt = document.createElement("option");
+      opt.value = it.id;
+      opt.textContent = it.question;
+      selectEl.appendChild(opt);
+    });
+    selectEl.value = selectedId || "";
+  }
+
+  function refreshNextIdSelects(){
+    buildOptions(document.getElementById("manNextId"), null, document.getElementById("manNextId").value);
+    if(state.editingId){
+      buildOptions(document.getElementById("editNextId"), state.editingId, findById(state.editingId) ? findById(state.editingId).nextId : "");
+    }
+  }
+
+  // ---------- 화면 2: 목록 및 검수 ----------
+  var tbody = document.getElementById("itemTableBody");
+  var listEmptyMsg = document.getElementById("listEmptyMsg");
+
+  function truncate(text, n){
+    if(!text) return "";
+    return text.length > n ? text.slice(0, n) + "…" : text;
+  }
+
+  function renderList(){
+    tbody.innerHTML = "";
+    if(state.items.length === 0){
+      listEmptyMsg.hidden = false;
+      return;
+    }
+    listEmptyMsg.hidden = true;
+    state.items.forEach(function(it){
+      var tr = document.createElement("tr");
+      tr.className = "row-clickable" + (!it.source ? " no-source" : "");
+      tr.dataset.id = it.id;
+
+      var tdQ = document.createElement("td");
+      tdQ.className = "col-q";
+      tdQ.textContent = it.question;
+      tr.appendChild(tdQ);
+
+      var tdA = document.createElement("td");
+      tdA.className = "col-a";
+      tdA.textContent = truncate(it.answer, 60);
+      tr.appendChild(tdA);
+
+      var tdS = document.createElement("td");
+      if(it.source){
+        var badgeS = document.createElement("span");
+        badgeS.className = "badge source-ok";
+        badgeS.textContent = it.source;
+        tdS.appendChild(badgeS);
+      } else {
+        var badgeSN = document.createElement("span");
+        badgeSN.className = "badge source-none";
+        badgeSN.textContent = "출처 없음";
+        tdS.appendChild(badgeSN);
+      }
+      tr.appendChild(tdS);
+
+      var tdN = document.createElement("td");
+      var nextItem = it.nextId ? findById(it.nextId) : null;
+      tdN.textContent = nextItem ? nextItem.question : "-";
+      tr.appendChild(tdN);
+
+      var tdAp = document.createElement("td");
+      var badgeAp = document.createElement("span");
+      if(!it.source){
+        badgeAp.className = "badge blocked";
+        badgeAp.textContent = "승인 불가";
+      } else if(it.approved){
+        badgeAp.className = "badge approved";
+        badgeAp.textContent = "승인";
+      } else {
+        badgeAp.className = "badge unapproved";
+        badgeAp.textContent = "미승인";
+      }
+      tdAp.appendChild(badgeAp);
+      tr.appendChild(tdAp);
+
+      tr.addEventListener("click", function(){ openEdit(it.id); });
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ---------- 화면 2: 편집 ----------
+  var editCard = document.getElementById("editCard");
+  var editApproved = document.getElementById("editApproved");
+  var editSource = document.getElementById("editSource");
+  var editApprovedHint = document.getElementById("editApprovedHint");
+
+  function openEdit(id){
+    var it = findById(id);
+    if(!it) return;
+    state.editingId = id;
+    document.getElementById("editTitle").textContent = "항목 편집 — " + it.question;
+    document.getElementById("editQuestion").value = it.question;
+    document.getElementById("editKeywords").value = it.keywords.join(", ");
+    document.getElementById("editAnswer").value = it.answer;
+    editSource.value = it.source;
+    buildOptions(document.getElementById("editNextId"), it.id, it.nextId);
+    editApproved.checked = !!it.approved;
+    updateApprovedLock();
+    editCard.hidden = false;
+    editCard.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  function updateApprovedLock(){
+    var hasSource = editSource.value.trim().length > 0;
+    editApproved.disabled = !hasSource;
+    if(!hasSource){
+      editApproved.checked = false;
+      editApprovedHint.textContent = "출처가 없어 승인할 수 없습니다. 출처를 입력하면 승인 가능합니다.";
+    } else {
+      editApprovedHint.textContent = "";
+    }
+  }
+  editSource.addEventListener("input", updateApprovedLock);
+
+  document.getElementById("btnSaveEdit").addEventListener("click", function(){
+    var it = findById(state.editingId);
+    if(!it) return;
+    var question = document.getElementById("editQuestion").value.trim();
+    var answer = document.getElementById("editAnswer").value.trim();
+    if(!question || !answer){
+      alert("질문과 답변은 반드시 입력해야 합니다.");
+      return;
+    }
+    it.question = question;
+    it.keywords = document.getElementById("editKeywords").value.split(",").map(function(s){ return s.trim(); }).filter(Boolean);
+    it.answer = answer;
+    it.source = editSource.value.trim();
+    it.nextId = document.getElementById("editNextId").value;
+    it.approved = it.source ? editApproved.checked : false;
+    save();
+    editCard.hidden = true;
+    state.editingId = null;
+    renderList();
+    refreshNextIdSelects();
+  });
+
+  document.getElementById("btnCancelEdit").addEventListener("click", function(){
+    editCard.hidden = true;
+    state.editingId = null;
+  });
+
+  document.getElementById("btnDeleteEdit").addEventListener("click", function(){
+    var it = findById(state.editingId);
+    if(!it) return;
+    if(!confirm("“" + it.question + "” 항목을 삭제할까요? 이 항목을 다음 단계로 연결한 항목은 연결이 해제됩니다.")) return;
+    state.items = state.items.filter(function(x){ return x.id !== it.id; });
+    state.items.forEach(function(x){ if(x.nextId === it.id) x.nextId = ""; });
+    save();
+    editCard.hidden = true;
+    state.editingId = null;
+    renderList();
+    refreshNextIdSelects();
+  });
+
+  // ---------- 화면 3: 현황판 ----------
+  function renderDashboard(){
+    var total = state.items.length;
+    var approved = state.items.filter(function(it){ return it.approved; }).length;
+    var noSource = state.items.filter(function(it){ return !it.source; }).length;
+    document.getElementById("statTotal").textContent = total;
+    document.getElementById("statApproved").textContent = approved;
+    document.getElementById("statNoSource").textContent = noSource;
+
+    var chainList = document.getElementById("chainList");
+    var chainEmptyMsg = document.getElementById("chainEmptyMsg");
+    chainList.innerHTML = "";
+
+    if(total === 0){
+      chainEmptyMsg.hidden = false;
+      return;
+    }
+    chainEmptyMsg.hidden = true;
+
+    var byId = {};
+    state.items.forEach(function(it){ byId[it.id] = it; });
+    var isTarget = {};
+    state.items.forEach(function(it){
+      if(it.nextId && byId[it.nextId]) isTarget[it.nextId] = true;
+    });
+    var visited = {};
+    var chains = [];
+
+    function walk(startItem){
+      var chain = [];
+      var cur = startItem;
+      while(cur && !visited[cur.id]){
+        visited[cur.id] = true;
+        chain.push(cur);
+        cur = cur.nextId ? byId[cur.nextId] : null;
+      }
+      return chain;
+    }
+
+    state.items.forEach(function(it){
+      if(!isTarget[it.id] && !visited[it.id]){
+        chains.push(walk(it));
+      }
+    });
+    state.items.forEach(function(it){
+      if(!visited[it.id]){
+        chains.push(walk(it));
+      }
+    });
+
+    chains.forEach(function(chain){
+      var li = document.createElement("li");
+      chain.forEach(function(it, idx){
+        if(idx > 0){
+          var arrow = document.createElement("span");
+          arrow.className = "arrow";
+          arrow.textContent = "→";
+          li.appendChild(arrow);
+        }
+        var span = document.createElement("span");
+        span.textContent = it.question;
+        li.appendChild(span);
+        if(!it.approved){
+          var tag = document.createElement("span");
+          tag.className = "tag-unapproved";
+          tag.textContent = it.source ? "미승인" : "출처 없음";
+          li.appendChild(tag);
+        }
+      });
+      chainList.appendChild(li);
+    });
+  }
+
+  // ---------- 내보내기 / 불러오기 ----------
+  function download(filename, content, mime){
+    var blob = new Blob([content], {type: mime});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+
+  document.getElementById("btnExportJson").addEventListener("click", function(){
+    var payload = {
+      exportedAt: new Date().toISOString(),
+      creatorName: getCreator(),
+      items: state.items
+    };
+    download("onboarding-data-" + new Date().toISOString().slice(0,10) + ".json", JSON.stringify(payload, null, 2), "application/json");
+  });
+
+  document.getElementById("btnImportJson").addEventListener("click", function(){
+    document.getElementById("fileImport").click();
+  });
+
+  document.getElementById("fileImport").addEventListener("change", function(e){
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var obj;
+      try{
+        obj = JSON.parse(reader.result);
+      }catch(err){
+        alert("파일을 읽는 중 오류가 발생했습니다. 올바른 JSON 파일인지 확인해주세요.");
+        return;
+      }
+      var items = Array.isArray(obj) ? obj : obj.items;
+      if(!Array.isArray(items)){
+        alert("이 파일에는 항목 데이터가 없습니다.");
+        return;
+      }
+      if(state.items.length > 0){
+        if(!confirm("현재 작업 중인 데이터를 덮어씁니다. 계속하시겠습니까?")) return;
+      }
+      state.items = items;
+      if(obj.creatorName) document.getElementById("creatorName").value = obj.creatorName;
+      save();
+      renderList();
+      renderDashboard();
+      refreshNextIdSelects();
+      alert("불러오기가 완료되었습니다. 총 " + items.length + "건.");
+    };
+    reader.readAsText(file, "utf-8");
+    e.target.value = "";
+  });
+
+  function csvEscape(v){
+    v = (v === null || v === undefined) ? "" : String(v);
+    if(/[",\n]/.test(v)){
+      v = '"' + v.replace(/"/g, '""') + '"';
+    }
+    return v;
+  }
+
+  document.getElementById("btnExportCsv").addEventListener("click", function(){
+    var header = ["id","question","keywords","answer","source","nextQuestion","approved","createdBy"];
+    var rows = [header.join(",")];
+    state.items.forEach(function(it){
+      var nextItem = it.nextId ? findById(it.nextId) : null;
+      rows.push([
+        csvEscape(it.id),
+        csvEscape(it.question),
+        csvEscape(it.keywords.join(";")),
+        csvEscape(it.answer),
+        csvEscape(it.source),
+        csvEscape(nextItem ? nextItem.question : ""),
+        csvEscape(it.approved ? "승인" : "미승인"),
+        csvEscape(it.createdBy)
+      ].join(","));
+    });
+    var csv = "﻿" + rows.join("\r\n");
+    download("onboarding-data-" + new Date().toISOString().slice(0,10) + ".csv", csv, "text/csv;charset=utf-8");
+  });
+
+  document.getElementById("creatorName").addEventListener("change", save);
+
+  // ---------- 초기화 ----------
+  load();
+  refreshNextIdSelects();
+  renderList();
+  renderDashboard();
+})();
+</script>
+</body>
+</html>
